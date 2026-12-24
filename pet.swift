@@ -823,11 +823,12 @@ final class PetView: NSView {
     /// How big the pet is. The bubble stays readable at one size.
     var scale: CGFloat = 1
     var unit: CGFloat { 4 * scale }
+    static let bubbleWidths: ClosedRange<CGFloat> = 226...310
     /// Where the 26 x 24 pixel stage for the pet sits in the window, with room for the bubble
     /// above or below, and to either side at the edge of the screen.
     var stage: NSRect {
         let w = 104 * scale
-        return NSRect(x: max(0, 238 - w) + 2, y: 136, width: w, height: 96 * scale)
+        return NSRect(x: max(0, Self.bubbleWidths.upperBound + 12 - w) + 2, y: 136, width: w, height: 96 * scale)
     }
     var size: NSSize { NSSize(width: stage.maxX + stage.minX, height: stage.maxY + 140) }
 
@@ -838,7 +839,7 @@ final class PetView: NSView {
     var portrait = false  // Just the animal, for the menu.
     var walking = false, facingRight = false, phase = 0
     var roomAbove: CGFloat = 1000  // Between the stage and the top of the screen.
-    var visibleX: ClosedRange<CGFloat> = 0...376
+    var visibleX: ClosedRange<CGFloat> = 0...10000
     var onClick: () -> Void = {}
     var onMoved: () -> Void = {}
     var makeMenu: () -> NSMenu = { NSMenu() }
@@ -996,7 +997,11 @@ final class PetView: NSView {
         let line = NSMutableParagraphStyle(); line.lineBreakMode = .byTruncatingMiddle
         let ink = rgb(0x2E2420), faint = rgb(0x75665F)
 
-        let rowH: CGFloat = 25, width: CGFloat = 226
+        // Wide enough for the longest folder name, within limits. It allows for the longest state and time,
+        // so that the bubble keeps its width while those change.
+        let name = shown.map { ($0.project as NSString).size(withAttributes: [.font: small]).width }.max() ?? 0
+        let rowH: CGFloat = 25
+        let width = min(max(ceil(name) + 172, Self.bubbleWidths.lowerBound), Self.bubbleWidths.upperBound)
         let height = CGFloat(shown.count) * rowH + 10 + (extra > 0 ? 15 : 0)
         let mid = stage.midX
         let lo = visibleX.lowerBound + 6, hi = max(lo, visibleX.upperBound - width - 6)
@@ -1409,7 +1414,7 @@ func renderSheet(to path: String, _ kind: String) {
     }
     let cases: [[Session]] = [[], [s("thinking")], [s("working", "Bash")], [s("waiting")], [s("done")], [s("error")],
         [s("waiting"), s("working", "Edit", "a-very-long-project-folder-name"), s("done"), s("thinking"), s("done")]]
-    let sz = NSSize(width: 280, height: 236)
+    let sz = NSSize(width: 330, height: 236)
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(sz.width) * 4, pixelsHigh: Int(sz.height) * 2,
         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     let ctx = NSGraphicsContext(bitmapImageRep: rep)!
@@ -1418,7 +1423,7 @@ func renderSheet(to path: String, _ kind: String) {
     for (i, c) in cases.enumerated() {
         let v = PetView(frame: NSRect(origin: .zero, size: sz)); v.sessions = c; v.frameNo = 21; v.kind = kind
         ctx.cgContext.saveGState()
-        ctx.cgContext.translateBy(x: CGFloat(i % 4) * sz.width - 48, y: CGFloat(1 - i / 4) * sz.height + sz.height)
+        ctx.cgContext.translateBy(x: CGFloat(i % 4) * sz.width + sz.width / 2 - v.stage.midX, y: CGFloat(1 - i / 4) * sz.height + sz.height)
         ctx.cgContext.scaleBy(x: 1, y: -1)
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx.cgContext, flipped: true)
         v.draw(v.bounds)

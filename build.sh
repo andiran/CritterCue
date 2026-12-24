@@ -33,8 +33,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>CritterCue</string>
 <key>CFBundleIconFile</key><string>icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.3</string>
-<key>CFBundleVersion</key><string>9</string>
+<key>CFBundleShortVersionString</key><string>2.3.1</string>
+<key>CFBundleVersion</key><string>10</string>
 <key>CFBundleDevelopmentRegion</key><string>zh_TW</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hant</string></array>
 <key>LSMinimumSystemVersion</key><string>13.0</string>

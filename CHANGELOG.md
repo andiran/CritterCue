@@ -1,5 +1,10 @@
 # Changelog · 版本紀錄
 
+## 2.3.1
+
+- The bubble grows to show more of long folder names.
+- 資料夾名稱較長時，泡泡會自動加寬。
+
 ## 2.3
 
 First public release.
