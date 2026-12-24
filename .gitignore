@@ -1,0 +1,8 @@
+.DS_Store
+dist/
+*.app/
+*.zip
+*.p12
+*.p8
+*.key
+.env*
