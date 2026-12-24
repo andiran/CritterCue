@@ -2,7 +2,7 @@
 
 A pixel pet that shows what Claude Code is doing, whichever desktop you are on
 
-[繁體中文](README.zh-TW.md) · [Privacy](#privacy) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
+[繁體中文](README.zh-TW.md) · [Get started](#get-started) · [Privacy](#privacy) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
 
 A small native macOS companion for Claude Code. The pet floats above every desktop and full-screen app, so you can see from anywhere whether Claude Code is working, finished or waiting for you. The interface is in Traditional Chinese.
 
@@ -10,6 +10,35 @@ A small native macOS companion for Claude Code. The pet floats above every deskt
 
 > [!NOTE]
 > This is an unofficial personal project. It is not affiliated with or endorsed by Anthropic.
+
+## What the pet tells you
+
+![A pet in each of the six states](docs/states.png)
+
+The bubble shows what is happening, the folder and the elapsed time. With several sessions open, it lists up to four and counts the rest, and the pet acts out the most urgent one.
+
+| Action | Result |
+| --- | --- |
+| Drag | Move the pet |
+| Click | Open the Claude desktop app |
+| Right-click | Menu |
+
+| Menu item | Meaning |
+| --- | --- |
+| 打開 Claude | Open Claude |
+| 顯示進度泡泡 | Show the progress bubble |
+| 選擇寵物 | Choose a pet: classic cat, cat, dog, brown bear, panda, chick, otter, owl, seal, leopard, deer or raccoon |
+| 寵物大小 | Pet size: small, medium, large or extra large |
+| 自動走動 | Wander around the screen |
+| 登入時自動啟動 | Open at login |
+| 連接 Claude Code | Connect to Claude Code |
+| 結束寵物 | Quit |
+
+## Every animal moves its own way
+
+![How each pet moves](docs/walking.gif)
+
+The dog trots, the leopard stalks, the seal heaves itself along on its belly and the owl flies. The pet stands still while Claude Code waits for your answer, for 20 seconds after it finishes, while the pointer is over it, and when Reduce Motion is on.
 
 ## Get started
 
@@ -48,36 +77,18 @@ This installs CritterCue in the Applications folder of your home folder (`~/Appl
 
 On first launch the pet asks whether to connect. Choose **連接** (Connect), then start a new Claude Code session.
 
-To update, run `git pull` (or download the source again) and repeat step 2. Your settings are kept.
+## Update
 
-## What the pet tells you
+New pets and fixes arrive as source code. In the project folder, run:
 
-![The classic cat in each state](docs/preview.png)
+```sh
+git pull
+sh build.sh --install
+```
 
-Asleep, thinking, working, waiting for you, done, or hit an error. The bubble shows each session's folder and elapsed time.
+If you used Download ZIP, download the source again and repeat step 2. Your pet, its size and the connection to Claude Code are kept.
 
-| Action | Result |
-| --- | --- |
-| Drag | Move the pet |
-| Click | Open the Claude desktop app |
-| Right-click | Menu |
-
-| Menu item | Meaning |
-| --- | --- |
-| 打開 Claude | Open Claude |
-| 顯示進度泡泡 | Show the progress bubble |
-| 選擇寵物 | Choose a pet: classic cat, cat, dog, brown bear, panda, chick, otter, owl, seal, leopard, deer or raccoon |
-| 寵物大小 | Pet size: small, medium, large or extra large |
-| 自動走動 | Wander around the screen |
-| 登入時自動啟動 | Open at login |
-| 連接 Claude Code | Connect to Claude Code |
-| 結束寵物 | Quit |
-
-## Every animal moves its own way
-
-![How each pet moves](docs/walking.gif)
-
-The dog trots, the leopard stalks, the seal heaves itself along on its belly and the owl flies. The pet stands still while Claude Code waits for your answer, for 20 seconds after it finishes, while the pointer is over it, and when Reduce Motion is on.
+The app never goes online, so it cannot tell you about updates. See [Changes](CHANGELOG.md) for what is new.
 
 ## Privacy
 
