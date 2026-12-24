@@ -4,7 +4,7 @@ A pixel pet that shows what Claude Code is doing, whichever desktop you are on
 
 [繁體中文](README.zh-TW.md) · [Get started](#get-started) · [Privacy](#privacy) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
 
-A small native macOS companion for Claude Code. The pet floats above every desktop and full-screen app, so you can see from anywhere whether Claude Code is working, finished or waiting for you. The interface is in Traditional Chinese.
+A small native macOS companion for Claude Code. The pet floats above every desktop and full-screen app, so you can see from anywhere whether Claude Code is working, finished or waiting for you. The interface is in English and Traditional Chinese.
 
 ![The 12 pets](docs/pets.png)
 
@@ -23,16 +23,12 @@ The bubble shows what is happening, the folder and the elapsed time. With severa
 | Click | Open the Claude desktop app |
 | Right-click | Menu |
 
-| Menu item | Meaning |
-| --- | --- |
-| 打開 Claude | Open Claude |
-| 顯示進度泡泡 | Show the progress bubble |
-| 選擇寵物 | Choose a pet: classic cat, cat, dog, brown bear, panda, chick, otter, owl, seal, leopard, deer or raccoon |
-| 寵物大小 | Pet size: small, medium, large or extra large |
-| 自動走動 | Wander around the screen |
-| 登入時自動啟動 | Open at login |
-| 連接 Claude Code | Connect to Claude Code |
-| 結束寵物 | Quit |
+The right-click menu lets you:
+
+- **Choose a Pet**: classic cat, cat, dog, brown bear, panda, chick, otter, owl, seal, leopard, deer or raccoon
+- **Pet Size**: small, medium, large or extra large
+- Turn the progress bubble, wandering, opening at login and the connection to Claude Code on or off
+- **語言 / Language**: English or Traditional Chinese. Until you choose, the app uses Traditional Chinese on a Mac set to Chinese, and English on any other.
 
 ## Every animal moves its own way
 
@@ -75,7 +71,7 @@ This installs CritterCue in the Applications folder of your home folder (`~/Appl
 
 ### 3. Connect to Claude Code
 
-On first launch the pet asks whether to connect. Choose **連接** (Connect), then start a new Claude Code session.
+On first launch the pet asks whether to connect. Choose **Connect**, then start a new Claude Code session.
 
 ## Update
 
@@ -98,8 +94,8 @@ The app never goes online, so it cannot tell you about updates. See [Changes](CH
 
 ## Uninstall
 
-1. Right-click the pet and turn off **連接 Claude Code**, and **登入時自動啟動** if it is on. Do this first, so the hooks are removed.
-2. Choose **結束寵物**.
+1. Right-click the pet and turn off **Connect to Claude Code**, and **Open at Login** if it is on. Do this first, so the hooks are removed.
+2. Choose **Quit CritterCue**.
 3. Move CritterCue from Applications to the Trash. To remove its data too, delete `~/Library/Application Support/CritterCue`.
 
 ## Development

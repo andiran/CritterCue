@@ -1,6 +1,24 @@
 import AppKit
 import ServiceManagement
 
+// MARK: - Language
+
+enum Language: String, CaseIterable {
+    case taiwan = "zh-Hant-TW", english = "en"
+    var name: String { self == .english ? "English" : "繁體中文（台灣）" }
+
+    /// The user's choice; otherwise Chinese systems get Traditional Chinese and all others English.
+    static func preferred(saved: String?, system: [String]) -> Language {
+        saved.flatMap(Language.init) ?? (system.first?.hasPrefix("zh") == true ? .taiwan : .english)
+    }
+    static var current = preferred(saved: UserDefaults.standard.string(forKey: "interfaceLanguage"), system: Locale.preferredLanguages) {
+        didSet { UserDefaults.standard.set(current.rawValue, forKey: "interfaceLanguage") }
+    }
+}
+
+/// The text for the current language.
+func tr(_ taiwan: String, _ english: String) -> String { Language.current == .english ? english : taiwan }
+
 // MARK: - Session status
 
 struct Session {
@@ -13,23 +31,23 @@ struct Session {
 
     var label: String {
         switch state {
-        case "waiting": return "需要你回覆"
-        case "error": return "發生錯誤"
-        case "done": return "完成了！"
-        case "compacting": return "整理對話中"
-        case "thinking": return "思考中"
+        case "waiting": return tr("需要你回覆", "Needs you")
+        case "error": return tr("發生錯誤", "Error")
+        case "done": return tr("完成了！", "Done!")
+        case "compacting": return tr("整理對話中", "Compacting")
+        case "thinking": return tr("思考中", "Thinking")
         default: return toolLabel
         }
     }
     private var toolLabel: String {
         let t = tool.lowercased()
-        if t == "bash" { return "執行指令" }
-        if ["edit", "write", "notebookedit"].contains(t) { return "修改檔案" }
-        if ["read", "grep", "glob"].contains(t) { return "閱讀檔案" }
-        if ["websearch", "webfetch"].contains(t) { return "查資料" }
-        if ["agent", "task"].contains(t) { return "分派子任務" }
-        if t.contains("browser") || t.contains("chrome") { return "操作瀏覽器" }
-        return "使用工具"
+        if t == "bash" { return tr("執行指令", "Running") }
+        if ["edit", "write", "notebookedit"].contains(t) { return tr("修改檔案", "Editing") }
+        if ["read", "grep", "glob"].contains(t) { return tr("閱讀檔案", "Reading") }
+        if ["websearch", "webfetch"].contains(t) { return tr("查資料", "Searching") }
+        if ["agent", "task"].contains(t) { return tr("分派子任務", "Delegating") }
+        if t.contains("browser") || t.contains("chrome") { return tr("操作瀏覽器", "Browsing") }
+        return tr("使用工具", "Using tools")
     }
 }
 
@@ -66,8 +84,9 @@ final class Store {
                   let d = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let state = d["state"] as? String, let updated = d["updated"] as? Double else { return nil }
             if now - updated > 86400 { try? FileManager.default.removeItem(at: url); return nil }
+            let name = d["project"] as? String ?? ""  // Version 2.2 and earlier stored the Chinese for "No folder".
             var s = Session(id: url.lastPathComponent, state: state, tool: d["tool"] as? String ?? "",
-                            project: d["project"] as? String ?? "Claude", updated: updated,
+                            project: name.isEmpty || name == "無資料夾" ? tr("無資料夾", "No folder") : name, updated: updated,
                             turnStart: d["turnStart"] as? Double ?? updated)
             if state == "idle" { return nil }
             if state == "done" || state == "error" {
@@ -114,7 +133,7 @@ enum Hooks {
         if data.isEmpty { return [:] }
         guard let d = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               d["hooks"] == nil || d["hooks"] is [String: [[String: Any]]] else {
-            throw Problem(errorDescription: "看不懂 Claude 的設定檔，所以沒有更動它：\n\(settings.path)")
+            throw Problem(errorDescription: tr("看不懂 Claude 的設定檔，所以沒有更動它：", "Claude’s settings file could not be read, so it was left unchanged:") + "\n\(settings.path)")
         }
         return d
     }
@@ -251,8 +270,11 @@ let cat = [
 // MARK: - Animals
 
 /// The pets to choose from. The classic cat is drawn from the character map above, the others by `Animal`.
-let kinds = [("classic", "經典小貓"), ("cat", "貓"), ("dog", "狗"), ("bear", "棕熊"), ("panda", "熊貓"), ("chick", "小雞"), ("otter", "水獺"),
-             ("owl", "貓頭鷹"), ("seal", "海豹"), ("leopard", "花豹"), ("deer", "鹿"), ("raccoon", "浣熊")]
+let kinds = [
+    ("classic", "經典小貓", "Classic Cat"), ("cat", "貓", "Cat"), ("dog", "狗", "Dog"), ("bear", "棕熊", "Brown Bear"),
+    ("panda", "熊貓", "Panda"), ("chick", "小雞", "Chick"), ("otter", "水獺", "Otter"), ("owl", "貓頭鷹", "Owl"),
+    ("seal", "海豹", "Seal"), ("leopard", "花豹", "Leopard"), ("deer", "鹿", "Deer"), ("raccoon", "浣熊", "Raccoon"),
+]
 
 /// Everything that changes how an animal looks from one moment to the next.
 struct Pose: Hashable {
@@ -1001,7 +1023,8 @@ final class PetView: NSView {
             label.draw(at: NSPoint(x: box.minX + 26, y: y + 5), withAttributes: la)
             let end = s.active || s.state == "waiting" ? now : s.updated
             let secs = max(0, Int(end - s.turnStart))
-            let time = (secs < 60 ? "\(secs)秒" : secs < 3600 ? "\(secs / 60)分\(secs % 60)秒" : "\(secs / 3600)時\(secs / 60 % 60)分") as NSString
+            let (h, m, sec) = (secs / 3600, secs / 60 % 60, secs % 60)
+            let time = (secs < 60 ? tr("\(sec)秒", "\(sec)s") : secs < 3600 ? tr("\(m)分\(sec)秒", "\(m)m \(sec)s") : tr("\(h)時\(m)分", "\(h)h \(m)m")) as NSString
             let ta: [NSAttributedString.Key: Any] = [.font: small, .foregroundColor: faint, .paragraphStyle: line]
             let tw = ceil(time.size(withAttributes: ta).width)
             time.draw(at: NSPoint(x: box.maxX - 11 - tw, y: y + 6), withAttributes: ta)
@@ -1009,7 +1032,7 @@ final class PetView: NSView {
             (s.project as NSString).draw(in: NSRect(x: px0, y: y + 6, width: box.maxX - 11 - tw - 8 - px0, height: 16), withAttributes: ta)
         }
         if extra > 0 {
-            ("還有 \(extra) 個工作階段" as NSString).draw(at: NSPoint(x: box.minX + 26, y: box.maxY - 19),
+            (tr("還有 \(extra) 個工作階段", "\(extra) more session\(extra == 1 ? "" : "s")") as NSString).draw(at: NSPoint(x: box.minX + 26, y: box.maxY - 19),
                 withAttributes: [.font: small, .foregroundColor: faint])
         }
     }
@@ -1054,7 +1077,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // or the random folder macOS runs downloaded apps from).
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         guard ["/Applications/", home + "/Applications/"].contains(where: Bundle.main.bundlePath.hasPrefix) else {
-            say("請先把桌邊小動物搬進「應用程式」", "把 CritterCue 拖進「應用程式」資料夾，再從那裡打開。")
+            say(tr("請先把桌邊小動物搬進「應用程式」", "Move CritterCue to Applications first"),
+                tr("把 CritterCue 拖進「應用程式」資料夾，再從那裡打開。", "Drag CritterCue into the Applications folder and open it from there."))
             NSApp.terminate(nil)
             return
         }
@@ -1099,7 +1123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @discardableResult
-    func say(_ title: String, _ text: String, _ buttons: [String] = ["好"]) -> Bool {
+    func say(_ title: String, _ text: String, _ buttons: [String] = [tr("好", "OK")]) -> Bool {
         let a = NSAlert()
         a.messageText = title; a.informativeText = text
         buttons.forEach { a.addButton(withTitle: $0) }
@@ -1109,39 +1133,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// False if the user would rather keep the old version for now.
     func replaceOldVersion() -> Bool {
-        guard say("ClaudePet 改名為「桌邊小動物」了", """
+        guard say(tr("ClaudePet 改名為「桌邊小動物」了", "ClaudePet is now CritterCue"), tr("""
             這台電腦上還有改名前的 ClaudePet。要換成新版 CritterCue 嗎？
 
             你選的寵物、大小和 Claude Code 連接都會沿用，舊版會移到垃圾桶。如果你開過「登入時自動啟動」，請在新版重新勾選。
-            """, ["換成新版", "先不要"]) else { return false }
+            """, """
+            This Mac still has ClaudePet, the version with the old name. Replace it with CritterCue?
+
+            Your pet, its size and the connection to Claude Code are kept, and the old version moves to the Trash. If you had turned on Open at Login, turn it on again in CritterCue.
+            """), [tr("換成新版", "Replace"), tr("先不要", "Not Now")]) else { return false }
         do {
             let left = try Legacy.takeOver(from: prefs.persistentDomain(forName: Legacy.id) ?? [:], to: prefs, store: store)
-            if !left.isEmpty { say("請手動刪除舊版", "舊版的 ClaudePet 沒辦法自動移到垃圾桶，請自己刪除：\n" + left.map(\.path).joined(separator: "\n")) }
-        } catch { say("無法更改 Claude 的設定", error.localizedDescription) }
+            if !left.isEmpty { say(tr("請手動刪除舊版", "Please delete the old version"),
+                                  tr("舊版的 ClaudePet 沒辦法自動移到垃圾桶，請自己刪除：", "ClaudePet could not be moved to the Trash. Please delete it yourself:") + "\n" + left.map(\.path).joined(separator: "\n")) }
+        } catch { say(tr("無法更改 Claude 的設定", "Claude’s settings could not be changed"), error.localizedDescription) }
         return true
     }
 
     func offerToConnect() {
-        let ok = say("要讓桌邊小動物知道 Claude Code 的進度嗎？", """
+        let ok = say(tr("要讓桌邊小動物知道 Claude Code 的進度嗎？", "Let your pet follow Claude Code?"), tr("""
             CritterCue 會在 Claude Code 的設定檔加入 hooks，讓它在開始工作、需要你回覆和完成時通知小動物。原本的設定會先備份。
 
             CritterCue 只在這台電腦記錄狀態、工具名稱和資料夾名稱，不會儲存對話內容，也不會連網。
 
             之後可以在小動物身上按右鍵取消連接。
-            """, ["連接", "先不要"])
+            """, """
+            CritterCue adds hooks to Claude Code’s settings file, so that Claude Code tells your pet when it starts working, needs you or finishes. Your current settings are backed up first.
+
+            Only the state, tool name and folder name are recorded, on this Mac. Conversations are never stored, and the app never goes online.
+
+            To disconnect later, right-click your pet.
+            """), [tr("連接", "Connect"), tr("先不要", "Not Now")])
         if ok { connect(true) }
     }
 
     func connect(_ on: Bool) {
         do {
             try Hooks.set(on)
-            if on { say("連接好了！", "已經開著的 Claude Code 工作階段，可能要重新開始才會有反應。") }
-        } catch { say("無法更改 Claude 的設定", error.localizedDescription) }
+            if on { say(tr("連接好了！", "Connected"), tr("已經開著的 Claude Code 工作階段，可能要重新開始才會有反應。", "Claude Code sessions that are already open may need to be restarted before your pet reacts.")) }
+        } catch { say(tr("無法更改 Claude 的設定", "Claude’s settings could not be changed"), error.localizedDescription) }
     }
 
     @objc func toggleConnect() {
         if !Hooks.connected { offerToConnect() }
-        else if say("要取消連接嗎？", "CritterCue 會移除加進 Claude Code 設定的 hooks，之後就不會再顯示進度。刪除 App 前，請先做這一步。", ["取消連接", "保留"]) { connect(false) }
+        else if say(tr("要取消連接嗎？", "Disconnect from Claude Code?"),
+                    tr("CritterCue 會移除加進 Claude Code 設定的 hooks，之後就不會再顯示進度。刪除 App 前，請先做這一步。", "CritterCue removes its hooks from Claude Code’s settings, and your pet stops showing progress. Do this before you delete the app."),
+                    [tr("取消連接", "Disconnect"), tr("保留", "Keep")]) { connect(false) }
     }
 
     func tick() {
@@ -1269,21 +1306,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let i = m.addItem(withTitle: t, action: a, keyEquivalent: "")
             i.target = self; i.state = on ? .on : .off
         }
-        add("打開 Claude", #selector(openClaude))
-        add("顯示進度泡泡", #selector(toggleBubble), view.showBubble)
-        m.addItem(withTitle: "選擇寵物", action: nil, keyEquivalent: "").submenu = kindMenu()
-        m.addItem(withTitle: "寵物大小", action: nil, keyEquivalent: "").submenu = sizeMenu()
-        add("自動走動", #selector(toggleRoam), roam)
-        add("登入時自動啟動", #selector(toggleLogin), SMAppService.mainApp.status == .enabled)
+        add(tr("打開 Claude", "Open Claude"), #selector(openClaude))
+        add(tr("顯示進度泡泡", "Show Progress Bubble"), #selector(toggleBubble), view.showBubble)
+        m.addItem(withTitle: tr("選擇寵物", "Choose a Pet"), action: nil, keyEquivalent: "").submenu = kindMenu()
+        m.addItem(withTitle: tr("寵物大小", "Pet Size"), action: nil, keyEquivalent: "").submenu = sizeMenu()
+        add(tr("自動走動", "Wander Around"), #selector(toggleRoam), roam)
+        add(tr("登入時自動啟動", "Open at Login"), #selector(toggleLogin), SMAppService.mainApp.status == .enabled)
+        m.addItem(withTitle: "語言 / Language", action: nil, keyEquivalent: "").submenu = languageMenu()
         m.addItem(.separator())
-        add("連接 Claude Code", #selector(toggleConnect), Hooks.connected)
-        add("結束寵物", #selector(quit))
+        add(tr("連接 Claude Code", "Connect to Claude Code"), #selector(toggleConnect), Hooks.connected)
+        add(tr("結束寵物", "Quit CritterCue"), #selector(quit))
         return m
     }
     func kindMenu() -> NSMenu {
         let m = NSMenu()
-        for (key, name) in kinds {
-            let i = m.addItem(withTitle: name, action: #selector(pickKind(_:)), keyEquivalent: "")
+        for (key, zh, en) in kinds {
+            let i = m.addItem(withTitle: tr(zh, en), action: #selector(pickKind(_:)), keyEquivalent: "")
             i.target = self; i.representedObject = key; i.state = key == view.kind ? .on : .off
             i.image = portrait(key, scale: 0.25)
         }
@@ -1294,7 +1332,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         view.kind = key; prefs.set(key, forKey: "pet")
         rest(2)
     }
-    let sizes = [("小", 0.75), ("中", 1.0), ("大", 1.5), ("特大", 2.0)]
+    var sizes: [(String, Double)] {
+        [(tr("小", "Small"), 0.75), (tr("中", "Medium"), 1), (tr("大", "Large"), 1.5), (tr("特大", "Extra Large"), 2)]
+    }
+    func languageMenu() -> NSMenu {
+        let m = NSMenu()
+        for l in Language.allCases {
+            let i = m.addItem(withTitle: l.name, action: #selector(pickLanguage(_:)), keyEquivalent: "")
+            i.target = self; i.representedObject = l.rawValue; i.state = l == Language.current ? .on : .off
+        }
+        return m
+    }
+    @objc func pickLanguage(_ item: NSMenuItem) {
+        guard let l = (item.representedObject as? String).flatMap(Language.init) else { return }
+        Language.current = l
+        view.needsDisplay = true
+    }
     func sizeMenu() -> NSMenu {
         let m = NSMenu()
         for (name, z) in sizes {
@@ -1328,7 +1381,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
             else { try SMAppService.mainApp.register() }
         } catch {
-            say("無法變更登入項目", error.localizedDescription)
+            say(tr("無法變更登入項目", "The login item could not be changed"), error.localizedDescription)
         }
     }
     @objc func quit() { NSApp.terminate(nil) }

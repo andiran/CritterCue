@@ -57,6 +57,12 @@ send SessionEnd; [ ! -e "$CRITTERCUE_DIR/test.json" ] || fail "session file left
 echo garbage | "$BIN/crittercue-hook" || fail "garbage input must not fail"
 echo "ok: session states"
 
+# The interface follows the chosen language.
+send UserPromptSubmit; send Stop
+case "$("$BIN/CritterCue" --status -interfaceLanguage en)" in *"Done!"*) ;; *) fail "English label" ;; esac
+case "$("$BIN/CritterCue" --status -interfaceLanguage zh-Hant-TW)" in *"完成了！"*) ;; *) fail "Chinese label" ;; esac
+echo "ok: two languages"
+
 # Every pet can be drawn.
 for pet in classic cat dog bear panda chick otter owl seal leopard deer raccoon; do
   "$BIN/CritterCue" --render "$T/$pet.png" "$pet"; [ -s "$T/$pet.png" ] || fail "cannot draw $pet"

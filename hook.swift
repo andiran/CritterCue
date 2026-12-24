@@ -79,7 +79,7 @@ if s["turnStart"] == nil { s["turnStart"] = now }
 s["state"] = state
 s["updated"] = now
 if let cwd = input["cwd"] as? String {
-    s["project"] = cwd.contains("/scratch-workspaces/") ? "無資料夾" : (cwd as NSString).lastPathComponent
+    s["project"] = cwd.contains("/scratch-workspaces/") ? "" : (cwd as NSString).lastPathComponent
 }
 if let pid = env["CLAUDE_PID"].flatMap({ Int($0) }) { s["pid"] = pid }
 if let data = try? JSONSerialization.data(withJSONObject: s) { try? data.write(to: file, options: .atomic) }
