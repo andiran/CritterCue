@@ -3,9 +3,12 @@
 # Needs Apple's command line tools: xcode-select --install
 set -e
 cd "$(dirname "$0")"
-APP=dist/CritterCue.app
+OUT=dist/CritterCue.app
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+# Assemble and sign in the temporary folder: in a folder synced by iCloud, macOS adds attributes
+# to the app that codesign refuses.
+APP="$TMP/CritterCue.app"
+rm -rf "$OUT"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 build() {
   swiftc -O -swift-version 5 -target arm64-apple-macosx13.0 "$1" -o "$TMP/$2-arm64" & A=$!
   swiftc -O -swift-version 5 -target x86_64-apple-macosx13.0 "$1" -o "$TMP/$2-x86_64" & B=$!
@@ -42,10 +45,13 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
-codesign --force --sign - "$APP/Contents/MacOS/crittercue-hook" 2>/dev/null
-codesign --force --sign - "$APP" 2>/dev/null
+# Quiet when it works, but shows why when it fails.
+sign() { MSG=$(codesign --force --sign - "$1" 2>&1) || { echo "$MSG" >&2; exit 1; }; }
+sign "$APP/Contents/MacOS/crittercue-hook"
+sign "$APP"
 codesign --verify --deep --strict "$APP"
-echo "built: $APP"
+mkdir -p dist; ditto "$APP" "$OUT"
+echo "built: $OUT"
 if [ "$1" = --install ]; then
   # Replace the copy that is already there, since the hooks point at its location.
   DEST="$HOME/Applications"
