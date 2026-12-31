@@ -46,6 +46,8 @@ You need macOS 13 or later, an up-to-date Claude Code (terminal or the Code tab 
 xcode-select --install
 ```
 
+CritterCue is built for both Apple silicon and Intel Macs, but it has not been run on an Intel Mac or macOS 13 yet.
+
 ### 1. Get the source
 
 With Git:
